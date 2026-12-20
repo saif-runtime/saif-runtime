@@ -13,6 +13,7 @@ static csh g_cs;
 static void check(const char* what, uint32_t word, const char* expect) {
   cs_insn* insn; size_t n = cs_disasm(g_cs, reinterpret_cast<const uint8_t*>(&word), 4, 0, 1, &insn);
   std::string got = n ? std::string(insn[0].mnemonic) + " " + insn[0].op_str : "<invalid>";
+  while (!got.empty() && got.back() == ' ') got.pop_back();  // Capstone leaves a trailing space on operand-less instructions (ret, cfinv)
   if (n) cs_free(insn, n);
   total++;
   if (got != expect) { fails++; printf("MISMATCH %-14s got '%s' expected '%s' (0x%08x)\n", what, got.c_str(), expect, word); }
@@ -28,7 +29,7 @@ int main() {
   T("add_x", add_imm(1, 2, 8, false, true), "add x1, x2, #8");
   T("movz", movz(4, 0x1234), "mov w4, #0x1234");
   T("movk", movk(4, 0xabcd, 1), "movk w4, #0xabcd, lsl #16");
-  T("movn", movn(4, 0x00ff), "mov w4, #-256");
+  T("movn", movn(4, 0x00ff), "mov w4, #-0x100");
   T("movz_x", movz(4, 1, 0, true), "mov x4, #1");
   T("add_r", add_r(1, 2, 3), "add w1, w2, w3");
   T("adds_r", add_r(1, 2, 3, true), "adds w1, w2, w3");
@@ -124,9 +125,9 @@ int main() {
   T("fmov_dx", fmov_dx(1, 2), "fmov d1, x2");
   T("fmov_xd", fmov_xd(1, 2), "fmov x1, d2");
   T("fmov_dd", fmov_dd(1, 2), "fmov d1, d2");
-  { uint32_t buf[8]; A64 a; a.reset(buf, sizeof buf); Label l; a.cbz_label(3, l); a.nop(); a.bind(l); check("cbz_label", buf[0], "cbz w3, #0x8"); }
+  { uint32_t buf[8]; A64 a; a.reset(buf, sizeof buf); Label l; a.cbz_label(3, l); a.nop(); a.bind(l); check("cbz_label", buf[0], "cbz w3, #8"); }
   { uint32_t buf[8]; A64 a; a.reset(buf, sizeof buf); Label l; a.bcond_label(NE, l); a.nop(); a.nop(); a.bind(l); check("bcond_label", buf[0], "b.ne #0xc"); }
-  { uint32_t buf[8]; A64 a; a.reset(buf, sizeof buf); Label l; a.b_label(l); a.nop(); a.bind(l); check("b_label", buf[0], "b #0x8"); }
+  { uint32_t buf[8]; A64 a; a.reset(buf, sizeof buf); Label l; a.b_label(l); a.nop(); a.bind(l); check("b_label", buf[0], "b #8"); }
   T("ldr_q_i", ldr_q_i(1, 27, 176), "ldr q1, [x27, #0xb0]");
   T("str_q_i", str_q_i(1, 27, 176), "str q1, [x27, #0xb0]");
   T("ldr_q", ldr_q(2, 28, 9), "ldr q2, [x28, w9, uxtw]");
