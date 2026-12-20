@@ -752,6 +752,7 @@ API("kernel32", ReadDirectoryChangesW, 8) { set_err(rt, 1); return 0; });   // n
 // FindFirstFile / FindNextFile with simple wildcard support (* and ?)
 static bool wild(const char* p, const char* s) {
   if (!*p) return !*s;
+  if (p[0] == '*' && p[1] == '.' && p[2] == '*' && !p[3]) return true;   // "*.*" matches every name, with or without a dot, like Windows (ModLoader walks the mod folders with it)
   if (*p == '*') return wild(p + 1, s) || (*s && wild(p, s + 1));
   return *s && (*p == '?' || tolower(*p) == tolower(*s)) && wild(p + 1, s + 1);
 }
