@@ -55,7 +55,7 @@ static const AllowedMod kAllowed[] = {
   {"92269636092b8af2c61dbdd9907f9e704745203f5c8b966fd3f2a141e5045e62", "ModLoader v0.3.10 std.movies"},
   {"a24381e1c782f45f69e4bf53811cea22a0b021fe049a72ba106d0396fe4be1c9", "ModLoader v0.3.10 std.scm"},
   {"dc4b337e01792abe63eda4c3a893dc38a83ab304f2730b98353e944557277893", "ModLoader v0.3.10 std.sprites"},
-  {"b65afd93c4be2a3d6f4b996a1479a8107cff430938adf0e42336521b395ad196", "ModLoader v0.3.10 std.stream"},
+  // Not allowlisted: std.stream (b65afd93..) crashes new-game streaming under Saif; the other ten plugins are fine.
   {"b44987532eebb4f99e65ba4e5c776ee46a33c80ff8611902dbb7e4ecb5dc6cb8", "ModLoader v0.3.10 std.text"},
   {"5d9080075b77d872146318573f97f1de757b32a54aa02600cb33e89c7ba5a052", "ModLoader v0.3.10 std.tracks"},
 };
