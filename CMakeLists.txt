@@ -1,0 +1,56 @@
+cmake_minimum_required(VERSION 3.24)
+file(STRINGS VERSION SAIF_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSION)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS version")
+project(saif_core VERSION ${SAIF_VERSION} LANGUAGES CXX C OBJCXX)
+add_compile_definitions(SAIF_VERSION="${SAIF_VERSION}" SAIF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+include(FetchContent)
+set(FETCHCONTENT_QUIET OFF)
+
+# Unicorn: CPU backend for bring-up and later the JIT's differential oracle.
+set(UNICORN_ARCH "x86" CACHE STRING "" FORCE)
+set(UNICORN_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(unicorn GIT_REPOSITORY https://github.com/unicorn-engine/unicorn.git GIT_TAG 2.1.4 GIT_SHALLOW ON)
+# Capstone: disassembly for tracing/analysis.
+set(CAPSTONE_X86_SUPPORT ON CACHE BOOL "" FORCE)
+set(CAPSTONE_ARCHS "x86" CACHE STRING "" FORCE)
+set(CAPSTONE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CAPSTONE_BUILD_CSTOOL OFF CACHE BOOL "" FORCE)
+set(CAPSTONE_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(capstone GIT_REPOSITORY https://github.com/capstone-engine/capstone.git GIT_TAG 5.0.6 GIT_SHALLOW ON)
+# SDL3: window, events, gamepads, audio.
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(SDL3 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git GIT_TAG release-3.4.18 GIT_SHALLOW ON)
+# Single-file libraries: stb_vorbis (Ogg Vorbis decoding for ov_*) and pl_mpeg (MPEG-1 video+MP2 audio for the intro movies).
+FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git GIT_TAG a7d4c2175630e1ea5b6f8dd00ab96fed0b97b96d GIT_SHALLOW OFF)
+FetchContent_Declare(pl_mpeg GIT_REPOSITORY https://github.com/phoboslab/pl_mpeg.git GIT_TAG c871f2be022ece7ef4f64230b4fb8e1fb9eb6023 GIT_SHALLOW OFF)
+FetchContent_MakeAvailable(unicorn capstone SDL3 stb pl_mpeg)
+
+add_library(gtacore OBJECT src/pe.cpp src/vfs.cpp src/guest.cpp src/runtime.cpp src/win32_kernel.cpp src/win32_user.cpp src/com.cpp src/ddraw.cpp src/dsound.cpp src/dinput.cpp src/input.cpp src/d3d9.cpp src/platform_sdl.mm src/launcher.mm src/server_query.mm src/analytics.mm src/log.cpp src/splash.cpp src/gfx_metal.mm src/dshow.cpp src/vorbisfile.cpp src/jit.cpp src/patches.cpp src/dll_loader.cpp src/mods.cpp src/samp.cpp src/samp_client.mm src/ws2_32.cpp src/win32_extra.cpp src/msvcrt.cpp src/win32_mods.cpp src/waveout.cpp src/dinput_joy.cpp src/hlsl.cpp src/d3dcompiler.cpp
+  src/d3dshader.cpp src/win32_wide.cpp src/d3dx9.cpp src/textrender.mm src/codepage.cpp src/devserver.cpp src/bass_stream.mm ${stb_SOURCE_DIR}/stb_vorbis.c)
+target_include_directories(gtacore PUBLIC src ${unicorn_SOURCE_DIR}/include ${stb_SOURCE_DIR} ${pl_mpeg_SOURCE_DIR})
+target_link_libraries(gtacore PUBLIC unicorn capstone SDL3::SDL3-static "-framework Metal" "-framework QuartzCore" "-framework Foundation" "-framework Cocoa" "-framework Security" "-framework CoreText" "-framework AVFoundation" "-framework CoreGraphics")
+
+add_executable(saif-core src/main.cpp)
+target_link_libraries(saif-core gtacore capstone)
+add_executable(saif-census tools/census.cpp src/pe.cpp)
+target_include_directories(saif-census PRIVATE src)
+target_link_libraries(saif-census capstone)
+add_executable(saif-disasm tools/disasm.cpp)
+target_link_libraries(saif-disasm gtacore capstone)
+set_source_files_properties(src/gfx_metal.mm src/analytics.mm src/server_query.mm src/bass_stream.mm src/samp_client.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+add_executable(a64_test tests/a64_test.cpp)
+target_include_directories(a64_test PRIVATE src)
+target_link_libraries(a64_test capstone)

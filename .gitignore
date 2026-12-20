@@ -1,2 +1,9 @@
-.DS_Store
+build/
 .idea
+.DS_Store
+
+# local run artefacts
+user_run.log
+profile_run.log
+profile.txt
+*.ppm
