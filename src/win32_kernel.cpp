@@ -702,6 +702,53 @@ API("kernel32", GetDriveTypeA, 1) { return 3; });
 API("kernel32", GetLogicalDriveStringsA, 2) { memcpy(rt.g.ptr(rt.arg(1)), "C:\\\0\0", 5); return 4; });
 API("kernel32", GetSystemDirectoryA, 2) { strcpy((char*)rt.g.ptr(rt.arg(0)), "C:\\WINDOWS\\system32"); return 19; });
 
+// ---- file mapping ----------------------------------------------------------------------------
+// Named file mappings used by mods (ModLoader/plugin-sdk) for cross-module shared memory. The guest
+// is one process, so a named section is one guest-heap buffer and every view of it aliases it.
+static std::map<std::string, std::pair<uint32_t, uint32_t>>& mapping_sections() { static std::map<std::string, std::pair<uint32_t, uint32_t>> m; return m; }   // name -> {base, size}
+static uint32_t mapping_anon_seq = 0;
+API("kernel32", CreateFileMappingA, 6) {   // (file, attrs, protect, sizeHigh, sizeLow, name)
+  uint32_t file = rt.arg(0), size = rt.arg(4), np = rt.arg(5);
+  if (rt.arg(3)) { set_err(rt, 87); return 0; }   // a section larger than the 32-bit guest cannot exist
+  if (!size && file != INVALID_HANDLE) {          // like Windows: size 0 means the size of the file
+    KObj* f = w32().get(file);
+    struct stat st{};
+    if (!f || f->fd < 0 || fstat(f->fd, &st) || !st.st_size) { set_err(rt, 87); return 0; }
+    size = uint32_t(st.st_size);
+  }
+  if (!size) { set_err(rt, 87); return 0; }       // pagefile-backed sections need an explicit size, like Windows
+  std::string name = np ? rt.str(np) : "\x01" "anon" + std::to_string(++mapping_anon_seq);
+  auto it = mapping_sections().find(name);
+  bool existed = it != mapping_sections().end();
+  if (!existed) it = mapping_sections().emplace(name, std::make_pair(rt.g.heap_alloc(size), size)).first;
+  KObj o; o.type = KObj::Mapping; o.path = name;
+  uint32_t h = w32().new_handle(o);
+  set_err(rt, existed ? 183 : 0);   // ERROR_ALREADY_EXISTS when the named section was already created
+  return h;
+});
+API("kernel32", OpenFileMappingA, 3) {   // (access, inherit, name)
+  uint32_t np = rt.arg(2);
+  if (!np || !*rt.g.ptr(np)) { set_err(rt, 87); return 0; }
+  std::string name = rt.str(np);
+  auto it = mapping_sections().find(name);
+  if (it == mapping_sections().end()) { set_err(rt, 2); return 0; }   // ERROR_FILE_NOT_FOUND
+  KObj o; o.type = KObj::Mapping; o.path = name;
+  return w32().new_handle(o);
+});
+API("kernel32", MapViewOfFile, 5) {   // (mapping, access, offHigh, offLow, bytes)
+  KObj* o = w32().get(rt.arg(0));
+  if (!o || o->type != KObj::Mapping) { set_err(rt, 6); return 0; }
+  auto it = mapping_sections().find(o->path);
+  if (it == mapping_sections().end()) { set_err(rt, 6); return 0; }
+  if (rt.arg(2) || rt.arg(3) > it->second.second) { set_err(rt, 87); return 0; }
+  return it->second.first + rt.arg(3);   // views of a section alias its storage, like views in one process do
+});
+API("kernel32", UnmapViewOfFile, 1) {
+  for (auto& kv : mapping_sections()) if (rt.arg(0) >= kv.second.first && rt.arg(0) - kv.second.first < kv.second.second) return 1;
+  set_err(rt, 487); return 0;   // ERROR_INVALID_ADDRESS
+});
+API("kernel32", ReadDirectoryChangesW, 8) { set_err(rt, 1); return 0; });   // no directory watching: ModLoader's auto-refresh probe fails and stays off
+
 // FindFirstFile / FindNextFile with simple wildcard support (* and ?)
 static bool wild(const char* p, const char* s) {
   if (!*p) return !*s;

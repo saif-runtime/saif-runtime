@@ -1,5 +1,5 @@
 // Mod support: only builds on the hardcoded allowlist below are ever loaded into the guest, matched by SHA-256 of the file bytes (never by name).
-// Today that is CLEO 5.4.0 and its official plugins, SAMPFUNCS, the SA-MP audio client plugin, SilentPatch SA, SkyGfx, SAMP Graphic Restore, the GTASA Widescreen Fix and Project2DFX (SALodLights). CLEO.asi is loaded here like an ASI loader would; its plugins are loaded by CLEO itself
+// Today that is CLEO 5.4.0 and its official plugins, SAMPFUNCS, the SA-MP audio client plugin, SilentPatch SA, SkyGfx, SAMP Graphic Restore, the GTASA Widescreen Fix, Project2DFX (SALodLights) and ModLoader. CLEO.asi is loaded here like an ASI loader would; its plugins are loaded by CLEO itself
 // through LoadLibrary, which asks mod_file_allowed() first.
 #include <dirent.h>
 #include <strings.h>
@@ -46,6 +46,7 @@ static const AllowedMod kAllowed[] = {
   {"3403c4100993f48a36f86f3f93ad3451a6d99cc4394e8f4516011aeb25886d19", "SAMPFUNCS 5.7.1 (SA-MP 0.3.7-R1)", true},
   {"eaa0a0af1e074983e4cfce619ac611d37dfea467265dba10ed94131f968bef0f", "SAMPFUNCS 5.7.1 (SA-MP 0.3.7-R3-1)", true},
   {"81f0e5225fcc4a15f43db1440aade25276261878c50a93afd7c8ee4302590eb3", "SAMPFUNCS 5.7.1 (SA-MP 0.3.DL)", true},
+  {"64924c98bdd76b480db2a71a3cda7297620e78307f2cf3b9fe433d80807faa26", "ModLoader v0.3.10"},
 };
 
 static std::string sha256_hex(const std::string& path) {

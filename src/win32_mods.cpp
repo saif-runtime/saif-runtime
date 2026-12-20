@@ -166,3 +166,13 @@ HIDSTUB(HidP_GetButtonCaps, 4); HIDSTUB(HidP_GetCaps, 2); HIDSTUB(HidP_GetData, 
 namespace gta {
 API("kernel32", SetThreadDescription, 2) { return 0; });   // HRESULT S_OK
 }  // namespace gta
+
+// dbghelp: ModLoader's crash reporter walks its own stack and resolves symbols; these fail gracefully
+// so the report it writes falls back to raw addresses (a guest fault ends in Saif's host dump anyway).
+namespace gta {
+API("dbghelp", SymInitialize, 3) { return 1; });
+API("dbghelp", SymSetOptions, 1) { return 0; });
+API("dbghelp", SymFromAddr, 4) { return 0; });
+API("dbghelp", SymCleanup, 1) { return 1; });
+API("dbghelp", StackWalk64, 9) { return 0; });
+}  // namespace gta
