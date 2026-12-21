@@ -781,7 +781,11 @@ API("kernel32", FindFirstFileA, 2) {
     if (root.empty()) continue;
     if (DIR* d = opendir(root.c_str())) {
       while (auto* e = readdir(d))
-        if (wild(mask.c_str(), e->d_name) && std::find(o.names.begin(), o.names.end(), e->d_name) == o.names.end()) o.names.push_back(e->d_name);
+        // De-dup case-insensitively: the overlay and the game dir can hold the same name with different casing
+        // (e.g. an overlay "gta6 hud" next to a game dir "GTA6 HUD"); Windows would never report both entries,
+        // and the duplicate makes ModLoader scan the same mod twice so its files are never installed.
+        if (wild(mask.c_str(), e->d_name) && std::none_of(o.names.begin(), o.names.end(),
+              [&](const std::string& s) { return lower(s) == lower(e->d_name); })) o.names.push_back(e->d_name);
       closedir(d);
     }
   }
