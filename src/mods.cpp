@@ -1,5 +1,5 @@
 // Mod support: only builds on the hardcoded allowlist below are ever loaded into the guest, matched by SHA-256 of the file bytes (never by name).
-// Today that is CLEO 5.4.0 and its official plugins, SAMPFUNCS, the SA-MP audio client plugin, SilentPatch SA, SkyGfx, SAMP Graphic Restore, the GTASA Widescreen Fix and Project2DFX (SALodLights). CLEO.asi is loaded here like an ASI loader would; its plugins are loaded by CLEO itself
+// Today that is CLEO 5.4.0 and its official plugins, SAMPFUNCS, the SA-MP audio client plugin, SilentPatch SA, SkyGfx, SAMP Graphic Restore, the GTASA Widescreen Fix, Project2DFX (SALodLights) and ModLoader with its standard plugins. CLEO.asi is loaded here like an ASI loader would; its plugins are loaded by CLEO itself
 // through LoadLibrary, which asks mod_file_allowed() first.
 #include <dirent.h>
 #include <strings.h>
@@ -46,6 +46,18 @@ static const AllowedMod kAllowed[] = {
   {"3403c4100993f48a36f86f3f93ad3451a6d99cc4394e8f4516011aeb25886d19", "SAMPFUNCS 5.7.1 (SA-MP 0.3.7-R1)", true},
   {"eaa0a0af1e074983e4cfce619ac611d37dfea467265dba10ed94131f968bef0f", "SAMPFUNCS 5.7.1 (SA-MP 0.3.7-R3-1)", true},
   {"81f0e5225fcc4a15f43db1440aade25276261878c50a93afd7c8ee4302590eb3", "SAMPFUNCS 5.7.1 (SA-MP 0.3.DL)", true},
+  {"64924c98bdd76b480db2a71a3cda7297620e78307f2cf3b9fe433d80807faa26", "ModLoader v0.3.10"},
+  {"f3217d82ac6f036ea6ad7d059cdd2e0b693210f44de55b62cd1c0285864d9c10", "ModLoader v0.3.10 std.asi"},
+  {"cace891a95b87e4a0fb5c886acc69c992cc64fbed495140bf839e4e4655922b1", "ModLoader v0.3.10 std.bank"},
+  {"8f11cf187ee86e82b6de233ef29feb1d13e3049ce8960e7a2f7549c51774ba13", "ModLoader v0.3.10 std.data"},
+  {"443356fb14a416f44771f82c1ac2a034ba5ebabb14225ce0355cb0f953141c2b", "ModLoader v0.3.10 std.dmaudio"},
+  {"49a178cf6250c7f3aced363438000f1db9d8a5787b55225896965bcb6c618f75", "ModLoader v0.3.10 std.fx"},
+  {"92269636092b8af2c61dbdd9907f9e704745203f5c8b966fd3f2a141e5045e62", "ModLoader v0.3.10 std.movies"},
+  {"a24381e1c782f45f69e4bf53811cea22a0b021fe049a72ba106d0396fe4be1c9", "ModLoader v0.3.10 std.scm"},
+  {"dc4b337e01792abe63eda4c3a893dc38a83ab304f2730b98353e944557277893", "ModLoader v0.3.10 std.sprites"},
+  // Not allowlisted: std.stream (b65afd93..) crashes new-game streaming under Saif; the other ten plugins are fine.
+  {"b44987532eebb4f99e65ba4e5c776ee46a33c80ff8611902dbb7e4ecb5dc6cb8", "ModLoader v0.3.10 std.text"},
+  {"5d9080075b77d872146318573f97f1de757b32a54aa02600cb33e89c7ba5a052", "ModLoader v0.3.10 std.tracks"},
 };
 
 static std::string sha256_hex(const std::string& path) {

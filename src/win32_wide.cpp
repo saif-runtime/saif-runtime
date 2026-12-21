@@ -390,6 +390,13 @@ API("kernel32", TryAcquireSRWLockShared, 1) { uint32_t p = rt.arg(0); if (rt.g.a
 API("kernel32", ReleaseSRWLockShared, 1) { uint32_t p = rt.arg(0); if (rt.g.at<uint32_t>(p) >= 16) rt.g.at<uint32_t>(p) -= 16; return 0; });
 API("kernel32", InitializeCriticalSectionEx, 3) { return api_table().at("kernel32!InitializeCriticalSectionAndSpinCount").fn(rt); });   // (cs, spin, flags)
 API("kernel32", InitializeSListHead, 1) { memset(rt.g.ptr(rt.arg(0)), 0, 8); return 0; });
+API("kernel32", InterlockedPushEntrySList, 2) {   // (list, entry); like InitializeSListHead/Flush below, the first entry lives at offset 0
+  uint32_t p = rt.arg(0), e = rt.arg(1);
+  uint32_t old = rt.g.at<uint32_t>(p);
+  rt.g.at<uint32_t>(e) = old;   // SINGLE_LIST_ENTRY.Next is at offset 0
+  rt.g.at<uint32_t>(p) = e;
+  return old;
+});
 API("kernel32", InterlockedFlushSList, 1) {
   uint32_t p = rt.arg(0), head = rt.g.at<uint32_t>(p);
   rt.g.at<uint32_t>(p) = 0; rt.g.at<uint32_t>(p + 4) = 0;

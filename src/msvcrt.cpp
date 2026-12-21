@@ -238,7 +238,8 @@ int do_findfirst(Runtime& rt, const std::string& pattern) {
     if (!d) return;
     while (dirent* e = readdir(d)) {
       if (fnmatch(mask.c_str(), e->d_name, FNM_CASEFOLD) != 0) continue;
-      if (std::find(fs.names.begin(), fs.names.end(), e->d_name) == fs.names.end()) fs.names.push_back(e->d_name);
+      // De-dup case-insensitively: game dir and overlay can hold the same name with different casing
+      if (std::none_of(fs.names.begin(), fs.names.end(), [&](const std::string& s) { return strcasecmp(s.c_str(), e->d_name) == 0; })) fs.names.push_back(e->d_name);
     }
     closedir(d);
   };
