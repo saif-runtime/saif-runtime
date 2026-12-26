@@ -121,7 +121,11 @@ uint32_t Guest::heap_realloc(uint32_t p, uint32_t size) {
 }
 uint32_t Guest::virtual_alloc(uint32_t addr, uint32_t size) {
   size = page_up(size);
-  if (addr) return addr;
+  if (addr) {
+    uint32_t end = addr + size;
+    if (addr >= vm_top_ && end > vm_top_ && end <= kHeap2Base) vm_top_ = end;
+    return addr;
+  }
   uint32_t p = vm_top_;
   vm_top_ += size;
   if (vm_top_ >= kHeap2Base) { fprintf(stderr, "guest VM exhausted\n"); exit(1); }

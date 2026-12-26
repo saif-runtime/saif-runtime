@@ -40,6 +40,8 @@ class Guest {
   bool heap_next_ok(uint32_t user_ptr);   // dev (GTA_HEAP_GUARD): is the chunk header right after the chunk of `user_ptr` still sane?
   uint32_t heap_first_corrupt();          // dev (GTA_HEAP_GUARD): address of the first corrupt chunk header, or 0
   uint32_t virtual_alloc(uint32_t addr, uint32_t size);
+  uint32_t vm_top() const { return vm_top_; }
+  static constexpr uint32_t kVmEnd = 0x60000000;
 
  private:
   static constexpr uint32_t kHeap2Base = 0x60000000, kHeap2End = 0x70000000;   // overflow heap: the top 256 MB of the VirtualAlloc area
