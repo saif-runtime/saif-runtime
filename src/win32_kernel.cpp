@@ -52,17 +52,20 @@ API("kernel32", VirtualProtect, 4) {
 API("kernel32", VirtualQuery, 3) {
   uint32_t a = rt.arg(0), p = rt.arg(1);
   uint32_t base = a & ~0xfffu, size = 0x1000;
-  uint32_t type = 0x20000;
+  uint32_t state = 0x1000, prot = 0x40, alloc_base = base, type = 0x20000;
   if (a >= rt.pe.image_base && a < rt.pe.image_base + rt.pe.size_of_image) {
-    base = rt.pe.image_base; size = rt.pe.size_of_image; type = 0x1000000;
+    base = rt.pe.image_base; alloc_base = base; size = rt.pe.size_of_image; type = 0x1000000;
   } else if (GuestModule* m = guest_module_at_address(a)) {
-    base = m->base; size = m->size; type = 0x1000000;
-  } else if (a >= 0x10000000 && a < 0x70000000) {   // heap / VirtualAlloc area: one big committed region to the end of the area, as mods that range-check pointers expect
-    size = (a < 0x30000000 ? 0x30000000 : 0x70000000) - base;
+    base = m->base; alloc_base = base; size = m->size; type = 0x1000000;
+  } else if (a >= rt.g.vm_top() && a < Guest::kVmEnd) {
+    // Report the unallocated tail of the VM arena as MEM_FREE so trampoline allocators (e.g. SafetyHook in Open Limit Adjuster) find a free page on the first probe.
+    alloc_base = 0; size = Guest::kVmEnd - base; state = 0x10000; prot = 0x01; type = 0;
+  } else if (a >= 0x10000000 && a < 0x70000000) {   // heap / committed VM area: keep committed regions contiguous for mods that range-check pointers
+    size = (a < 0x30000000 ? 0x30000000 : (a < Guest::kVmEnd ? rt.g.vm_top() : 0x70000000)) - base;
   }
   memset(rt.g.ptr(p), 0, 28);
-  rt.g.at<uint32_t>(p) = base; rt.g.at<uint32_t>(p + 4) = base; rt.g.at<uint32_t>(p + 8) = 0x40;
-  rt.g.at<uint32_t>(p + 12) = size; rt.g.at<uint32_t>(p + 16) = 0x1000; rt.g.at<uint32_t>(p + 20) = 0x40;
+  rt.g.at<uint32_t>(p) = base; rt.g.at<uint32_t>(p + 4) = alloc_base; rt.g.at<uint32_t>(p + 8) = state == 0x10000 ? 0 : 0x40;
+  rt.g.at<uint32_t>(p + 12) = size; rt.g.at<uint32_t>(p + 16) = state; rt.g.at<uint32_t>(p + 20) = prot;
   rt.g.at<uint32_t>(p + 24) = type;
   return 28;
 });
